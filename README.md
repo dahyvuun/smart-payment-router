@@ -45,6 +45,22 @@ with fault tolerance (Circuit Breaker), asynchronous event processing
 | Testing | JUnit 5, Testcontainers |
 | Build | Gradle |
 
+## Test Coverage
+
+| Metric | Coverage |
+|---|---|
+| Instruction | 61% (43% → 61%) |
+| Branch | 45% (22% → 45%) |
+
+42 unit and integration tests covering the core payment, auth, wallet, and
+event-processing logic, built with JUnit 5, Mockito, and Testcontainers
+(PostgreSQL, Redis, Kafka). Service-layer coverage reached 67%.
+
+```bash
+./gradlew test jacocoTestReport
+# report: build/reports/jacoco/test/html/index.html
+```
+
 ## Deployment Infrastructure (all free tier)
 
 | Service | Provider |
@@ -177,3 +193,25 @@ Notable issues encountered during development and deployment.
   reads the initial password from an environment variable
   (`ADMIN_INITIAL_PASSWORD`) so a default credential is never exposed in
   production.
+
+  - **Testcontainers Redis connection silently overridden by hardcoded
+  properties**
+  `application-test.yml` explicitly declared `spring.data.redis.host` and
+  `port`, which caused Spring Boot to treat Redis as manually configured
+  and ignore the dynamic port injected by `@ServiceConnection`. This led to
+  intermittent `SslHandshakeTimeoutException` failures in integration
+  tests. Fixed by removing the hardcoded host/port so `@ServiceConnection`
+  can inject the container's actual dynamic port, and by explicitly
+  setting `ssl.enabled: false` in the test profile plus
+  `.waitingFor(Wait.forListeningPort())` on the Redis container to avoid
+  connecting before the container was fully ready.
+
+- **`@WebMvcTest` bean resolution cascade in a Security-heavy controller**
+  Writing a lightweight `@WebMvcTest` for `PaymentController` triggered a
+  chain of `NoSuchBeanDefinitionException`s (`JwtAuthFilter` →
+  `CustomUserDetailsService` → `RateLimitInterceptor` → `RateLimitService`),
+  since the slice context still tried to wire in security and interceptor
+  beans that a slice test doesn't normally load. Rather than mocking each
+  dependency one by one, switched to a `@SpringBootTest` +
+  `@AutoConfigureMockMvc` approach reusing the existing
+  `TestcontainersConfig`, which resolved the whole chain at once.
