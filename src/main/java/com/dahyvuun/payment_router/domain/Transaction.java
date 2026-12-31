@@ -45,4 +45,12 @@ public class Transaction {
             this.status = "PENDING";
         }
     }
+
+    public void complete() {
+        this.status = "COMPLETED";
+    }
+
+    public void fail() {
+        this.status = "FAILED";
+    }
 }
