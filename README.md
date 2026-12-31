@@ -1,9 +1,9 @@
 # Smart Payment Router
 
-A Spring Boot backend that routes payment requests across multiple payment
-gateways (PGs). Built to demonstrate a production-style backend architecture
-with fault tolerance (Circuit Breaker), asynchronous event processing
-(Kafka), and AI-powered payment failure analysis (RAG).
+A Spring Boot backend that selects a payment route based on a routing
+strategy. The payment gateway (PG) is currently a mock that always succeeds;
+no real PG is integrated yet. Built to practice Circuit Breaker, asynchronous
+event processing (Kafka), and AI-powered payment failure analysis (RAG).
 
 ## Demo
 ![swagger-overview](./docs/images/swagger-overview.png)
@@ -17,9 +17,9 @@ with fault tolerance (Circuit Breaker), asynchronous event processing
 
 ## Key Features
 
-- **Payment Routing**: Selects the optimal route among multiple payment gateways
+- **Payment Routing**: Selects a payment route by lowest fee, highest success/rate, or weighted round robin
 - **Fault Tolerance**: Resilience4j Circuit Breaker + Retry to isolate failures
-  in external APIs (exchange rate, payment gateways)
+    on the exchange rate API and the (mocked) payment gateway call
 - **Asynchronous Event Processing**: Kafka-based publish/subscribe for
   payment events (notifications, post-processing, etc.)
 - **JWT Authentication + RBAC**: Email/password login with USER/ADMIN
@@ -78,7 +78,7 @@ Client
   ▼
 [Spring Boot API] ──JWT Auth──▶ [Security Filter Chain]
   │
-  ├─▶ [PaymentService] ──▶ Circuit Breaker ──▶ [Payment Gateway / Exchange Rate API]
+  ├─▶ [PaymentService] ──▶ Circuit Breaker ──▶ [Payment Gateway / Exchange Rate API] ──▶ [Mock Payment Gateway]
   │         │
   │         └─▶ On failure ──▶ [FailureEmbeddingService] ──▶ OpenAI Embedding ──▶ [pgvector]
   │
@@ -147,6 +147,7 @@ To fit within the free tier's memory limits, the JVM heap is capped with
 
 ## Roadmap
 
+- [ ] Integrate a real PG sandbox (the gateway currently always succeeds)
 - [ ] Finer-grained RBAC — currently a two-tier USER/ADMIN model; plan to
   expand into more granular permissions
 - [ ] Publicly exposed Swagger/OpenAPI documentation endpoint
